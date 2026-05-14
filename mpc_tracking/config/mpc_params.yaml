@@ -1,0 +1,102 @@
+mpc_tracking_node:
+  ros__parameters:
+    map_frame:  "map"
+    base_frame: "base_link"
+    odom_topic: "/odom"
+    path_topic: "/local_path"
+    speed_override_topic: "/mpc_tracking/target_speed_override"
+
+    control_rate_hz: 50.0
+    publish_tf: false
+    respect_emergency_stop: true
+    respect_manual_mode: true
+    use_feedback_speed: true
+
+    watchdog:
+      odom_timeout_s:     0.5
+      path_timeout_s:     0.5
+      feedback_timeout_s: 0.5
+
+    speed_override_timeout_s: 0.5
+
+    # ── MPCC Solver ───────────────────────────────────────────────────────
+    # State  : [x, y, ψ, v, δ_actual, s]
+    # Control: [δ_cmd, v_target, v_s]
+    #   s    = virtual arc-length progress along the reference polynomial
+    #   v_s  = virtual speed along path (solver maximises this)
+    solver:
+      horizon:      25
+      dt:           0.02       # [s]   control step
+      wheelbase:    1.04       # [m]
+      k_v:          0.4        # speed tracking gain (first-order model)
+      ref_v:        1.5        # [m/s] nominal reference speed
+      steer_tau:    0.15       # [s]   first-order steering lag
+      steer_min:   -0.3491     # [rad] ≈ -20 deg
+      steer_max:    0.3491     # [rad] ≈  20 deg
+      speed_min:    0.0
+      speed_max:    5.5        # [m/s]
+      max_cpu_time: 0.05       # [s]   IPOPT hard deadline
+      s_max:        8.0        # [m]   max look-ahead; kept ≤ max_polyfit_distance
+
+    # ── MPCC Cost Weights ─────────────────────────────────────────────────
+    cost:
+      # Contouring error e_c (perpendicular to path reference)
+      # High value → tight lateral tracking
+      w_ec:             500.0
+
+      # Lag error e_l (along-path distance to reference point)
+      # Moderate value → allow progress without over-penalising phase lag
+      w_el:             100.0
+
+      # Speed coupling |v - v_s|^2 — keeps virtual speed grounded to real speed
+      w_v:                1.0
+
+      # Steering command magnitude — penalises large wheel angles
+      w_delta:          100.0
+
+      # Progress reward: cost -= w_progress * v_s
+      # Small value — just enough to break symmetry and encourage forward motion
+      # Increase carefully; too large pushes v_s to its upper bound regardless of errors
+      w_progress:         0.1
+
+      # v_target deviation from ref_v — keeps commanded speed near nominal
+      w_vtarget:        100.0
+
+      # Rate-of-change smoothness
+      w_delta_change:  1000.0
+      w_vtarget_change:   1.0
+      w_vs_change:       10.0
+
+    # ── Controller ───────────────────────────────────────────────────────
+    controller:
+      polyfit_order:        3
+      max_polyfit_points:  20
+      min_polyfit_points:   4
+      max_polyfit_distance: 8.0   # [m]
+      use_delay_compensation: true
+      delay_steps:          2     # steps to predict forward for latency comp.
+
+      enable_curvature_planner: true
+      max_lateral_accel:    2.0   # [m/s²] ay_max = v² * κ
+      curvature_v_floor:    0.5   # [m/s]  never cap below this
+      curvature_lookahead:  5.0   # [m]
+      curvature_samples:   10
+
+    # ── Hardware Bridge ──────────────────────────────────────────────────
+    bridge:
+      max_speed_mps:            5.5
+      max_steering_deg:        20.0
+      steering_sign_flip:       true
+      steering_offset_deg:      0.0
+      brake_idle:               0
+      brake_stop:              99
+      stop_speed_threshold_mps: 0.05
+      control_topic:  "/erp42_racing/control_command"
+      feedback_topic: "/erp42_racing/feedback"
+
+    # ── CSV Diagnostic Logger ────────────────────────────────────────────
+    logging:
+      enable:           false
+      path:             "~/mpc_tracking_logs/mpc_tracking_log.csv"
+      append_timestamp: true
+      flush_every:      25
