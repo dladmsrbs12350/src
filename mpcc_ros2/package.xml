@@ -23,6 +23,9 @@
   <depend>tf2_ros</depend>
   <depend>tf2_geometry_msgs</depend>
 
+  <!-- ERP-42 interface messages (from erp42_racing_ros workspace) -->
+  <depend>erp42_racing_msgs</depend>
+
   <!-- System libraries -->
   <depend>eigen</depend>
 

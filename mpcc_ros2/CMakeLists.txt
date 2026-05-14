@@ -89,6 +89,7 @@ if(ament_cmake_FOUND)
     find_package(tf2 REQUIRED)
     find_package(tf2_ros REQUIRED)
     find_package(tf2_geometry_msgs REQUIRED)
+    find_package(erp42_racing_msgs REQUIRED)
 
     add_executable(mpcc_node src/main.cpp src/mpcc_node.cpp)
     target_include_directories(mpcc_node PRIVATE
@@ -97,7 +98,7 @@ if(ament_cmake_FOUND)
     target_link_libraries(mpcc_node mpcc_core)
     ament_target_dependencies(mpcc_node
         rclcpp nav_msgs geometry_msgs visualization_msgs std_msgs
-        tf2 tf2_ros tf2_geometry_msgs
+        tf2 tf2_ros tf2_geometry_msgs erp42_racing_msgs
     )
 
     install(TARGETS mpcc_node mpcc_core
