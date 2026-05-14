@@ -1,0 +1,30 @@
+mpcc_node:
+  ros__parameters:
+
+    # ── ERP-42 Vehicle Parameters ─────────────────────────────────────────
+    vehicle:
+      wheelbase_front: 0.606   # l_f [m]  (ERP-42 wheelbase 1.212 m / 2)
+      wheelbase_rear:  0.606   # l_r [m]
+      v_max:           5.5     # max speed [m/s]
+      a_max:           2.0     # max acceleration [m/s²]
+      a_min:          -3.0     # max deceleration [m/s²]
+      delta_max:       0.349   # max steering angle [rad] = 20 deg
+      delta_dot_max:   0.3     # max steering rate [rad/s]
+
+    # ── MPCC Solver Parameters ────────────────────────────────────────────
+    mpcc:
+      horizon: 20              # prediction steps N
+      dt: 0.05                 # sampling time [s]  → 20 Hz
+
+      # Cost weights — tuned for ERP-42 racing
+      #   q_contouring : lateral tracking accuracy (increase → tighter line)
+      #   q_lag        : longitudinal tracking    (increase → less coasting)
+      #   q_progress   : maximize path speed      (increase → more aggressive)
+      q_contouring: 100.0
+      q_lag:         20.0
+      q_progress:     1.0
+
+      # Input regularization (smoothness)
+      r_accel:       0.1
+      r_steer_rate:  0.2      # slightly higher → smoother steering
+      r_path_speed:  0.01
