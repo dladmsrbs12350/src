@@ -1,6 +1,8 @@
 build/
+build_*/
 *.so
 *.a
+*.o
 __pycache__/
 *.pyc
 .eggs/
