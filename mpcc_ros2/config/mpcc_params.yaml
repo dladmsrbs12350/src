@@ -1,0 +1,24 @@
+mpcc_node:
+  ros__parameters:
+    mpcc:
+      horizon: 20           # prediction steps N
+      dt: 0.05              # sampling time [s]  → 20 Hz
+
+      # Cost weights
+      q_contouring: 50.0    # lateral contouring error penalty
+      q_lag: 10.0           # longitudinal lag error penalty
+      q_progress: 0.5       # path progress reward
+
+      # Input regularization
+      r_accel: 0.1          # acceleration smoothness
+      r_steer_rate: 0.1     # steering-rate smoothness
+      r_path_speed: 0.01    # path-speed regularization
+
+    vehicle:
+      wheelbase_front: 1.2  # l_f [m]
+      wheelbase_rear: 1.4   # l_r [m]
+      v_max: 15.0           # maximum speed [m/s]
+      a_max: 3.0            # max acceleration [m/s²]
+      a_min: -5.0           # max deceleration [m/s²]
+      delta_max: 0.45       # max steering angle [rad] (~25 deg)
+      delta_dot_max: 0.5    # max steering rate [rad/s]
