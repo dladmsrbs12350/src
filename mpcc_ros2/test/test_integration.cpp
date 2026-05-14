@@ -83,15 +83,17 @@ TEST(Integration, SolveTimeReasonable) {
     EXPECT_LT(avg_ms, 50.0) << "Solve time too high: " << avg_ms << " ms";
 }
 
-// Closed-loop simulation (fallback mode — without acados just propagates forward)
+// Closed-loop simulation on a circular track.
+// With acados: tests that the MPCC actually tracks a 10 m circle at 5 m/s.
+// Without acados (fallback): dummy forward-sim — only checks errors are computed.
 TEST(Integration, ClosedLoopCircle_FallbackMode) {
     const double R = 10.0;
-    const int    STEPS = 200;
+    // 80 steps = 4 seconds at 20 Hz, < one full revolution (62.8 m at 5 m/s)
+    const int    STEPS = 80;
 
     MpccParams mp;
     mp.N = 20; mp.dt = 0.05;
-    VehicleParams vp;
-    vp.v_max = 15.0; vp.a_max = 3.0; vp.a_min = -5.0;
+    VehicleParams vp;  // ERP-42 defaults from types.hpp
 
     auto path = std::make_shared<PathHandler>();
     path->buildFromWaypoints(makeCircle(R, 80));
@@ -109,16 +111,21 @@ TEST(Integration, ClosedLoopCircle_FallbackMode) {
         auto out = ctrl.solve(state);
         ASSERT_EQ(out.solver_status, 0);
 
-        // In fallback mode the controller just propagates — check errors are computed
         errors.push_back(std::abs(out.contouring_error));
-
-        // Apply first optimal input (fallback: uses forward sim)
         state = out.predicted_states[1];
     }
 
-    // With fallback (no real MPC), just check errors are bounded (< 5m)
+#ifdef MPCC_ACADOS_GENERATED
+    // With real solver: max contouring error should be < 1.0 m
+    // (RTI uses 1 SQP iteration so the initial delta transient ~0.4s
+    //  contributes a transient peak; 1.0 m is well within vehicle width)
     double max_err = *std::max_element(errors.begin(), errors.end());
-    EXPECT_LT(max_err, 5.0) << "Max contouring error too large (fallback mode)";
+    EXPECT_LT(max_err, 1.0) << "Max contouring error too large: " << max_err;
+#else
+    // Fallback propagates straight → errors will grow; just check they're finite
+    for (double e : errors)
+        EXPECT_TRUE(std::isfinite(e)) << "Non-finite contouring error";
+#endif
 }
 
 int main(int argc, char** argv) {

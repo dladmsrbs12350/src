@@ -65,7 +65,10 @@ private:
 
     std::mutex             feedback_mutex_;
     Erp42FeedbackState     feedback_;
-    static constexpr double kFeedbackTimeoutSec = 0.5;  // 500 ms watchdog
+    static constexpr double kFeedbackTimeoutSec = 0.5;   // 500 ms watchdog
+    // Steering LPF: τ ≈ 75 ms at 20 Hz (1 – e^(-dt/τ) ≈ 0.49 → alpha 0.51)
+    // Filters ERP-42 encoder noise without adding perceptible lag at low speed.
+    static constexpr double kSteerLpfAlpha     = 0.65;  // keep 65% old value
 
     std::unique_ptr<MpccController> controller_;
     std::shared_ptr<PathHandler>    path_;

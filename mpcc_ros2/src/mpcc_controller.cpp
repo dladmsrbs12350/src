@@ -109,14 +109,24 @@ void MpccController::updateReference(const VehicleState& state) {
     if (!path_ || !capsule_) return;
     const int N = mpcc_params_.N;
     const double dt = mpcc_params_.dt;
+    const double L  = path_->totalLength();
 
-    // Predict future theta along warm-start trajectory
-    double theta = theta_est_;
+    // Walk theta forward along the warm-start trajectory.
+    // Wrap modulo path length so circular tracks don't get stuck at the endpoint.
+    double theta = (L > 1e-9) ? std::fmod(theta_est_, L) : theta_est_;
+
     for (int k = 0; k <= N; ++k) {
-        theta = std::min(theta, path_->totalLength());
+        if (L > 1e-9) {
+            theta = std::fmod(theta, L);
+            if (theta < 0.0) theta += L;
+        } else {
+            theta = std::clamp(theta, 0.0, L);
+        }
+
         PathReference ref = path_->reference(theta);
         double p[3] = {ref.X_ref, ref.Y_ref, ref.psi_ref};
         mpcc_acados_update_params(capsule_, k, p, 3);
+
         if (k < N) {
             double v_theta_warm = (k < static_cast<int>(warm_inputs_.size()))
                                    ? warm_inputs_[k].v_theta : 1.0;
@@ -153,7 +163,14 @@ MpccSolverOutput MpccController::solve(const VehicleState& state) {
         return out;
     }
 
-    // Update theta estimate from vehicle position
+    // Update theta estimate from vehicle position.
+    // Wrap theta_est_ so it stays in [0, L) for circular/closed paths,
+    // ensuring updateReference walks the correct section of the path.
+    {
+        double L = path_->totalLength();
+        if (L > 1e-9 && theta_est_ > L)
+            theta_est_ = std::fmod(theta_est_, L);
+    }
     Eigen::Vector2d pos(state.X, state.Y);
     theta_est_ = path_->project(pos, theta_est_);
 
@@ -232,8 +249,15 @@ MpccSolverOutput MpccController::solve(const VehicleState& state) {
     out.solver_status = 0;
 #endif
 
-    // Compute errors
-    path_->computeErrors(state, out.contouring_error, out.lag_error);
+    // Compute errors using theta_est_ as the projection hint.
+    // state.theta is the OCP's internal progress variable and can grow large
+    // (> path length) over time; theta_est_ is maintained via actual projection
+    // and always points to the current position on the path.
+    {
+        VehicleState s2 = state;
+        s2.theta = theta_est_;
+        path_->computeErrors(s2, out.contouring_error, out.lag_error);
+    }
 
     auto t_end = std::chrono::high_resolution_clock::now();
     out.solve_time_ms = std::chrono::duration<double, std::milli>(t_end - t_start).count();

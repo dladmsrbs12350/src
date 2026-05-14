@@ -178,6 +178,11 @@ PathReference PathHandler::reference(double theta) const {
 double PathHandler::project(const Eigen::Vector2d& pos, double theta_hint) const {
     if (segments_.empty()) return 0.0;
 
+    // Wrap hint modulo total length so closed/circular paths work correctly
+    // even when the path-progress variable has accumulated beyond one lap.
+    if (total_length_ > 1e-9 && theta_hint > total_length_)
+        theta_hint = std::fmod(theta_hint, total_length_);
+
     double theta = std::clamp(theta_hint, 0.0, total_length_);
 
     // Newton-Raphson iteration: minimize (P(theta) - pos) · T(theta) = 0

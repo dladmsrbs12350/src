@@ -37,8 +37,8 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # ── Model parameters ──────────────────────────────────────────────────────
 
-L_F = 1.2    # front axle to CoM [m]
-L_R = 1.4    # rear axle to CoM [m]
+L_F = 0.606  # front axle to CoM [m]  — ERP-42 wheelbase 1.212 m / 2
+L_R = 0.606  # rear axle to CoM [m]
 
 # ── MPCC problem dimensions ───────────────────────────────────────────────
 
@@ -108,15 +108,19 @@ def create_ocp(model: AcadosModel) -> AcadosOcp:
     N  = 20     # horizon
     dt = 0.05   # sampling time [s]
 
-    # Cost weights
-    Q_C  = 50.0   # contouring error
-    Q_L  = 10.0   # lag error
-    Q_V  = -0.5   # progress reward (negative = reward)
-    R_A  = 0.1    # acceleration
-    R_D  = 0.1    # steering rate
+    # Cost weights — tuned for ERP-42 (must match config/mpcc_params.yaml)
+    Q_C  = 100.0  # contouring error
+    Q_L  =  20.0  # lag error
+    # Progress maximization: set W[2,2] > 0 and yref[2] = V_THETA_REF >> v_max.
+    # NONLINEAR_LS cost: Q_V * (v_theta - V_THETA_REF)^2 → solver pushes v_theta
+    # toward V_THETA_REF, which is set above the physical speed limit so the
+    # constraint always binds → effectively maximizes forward progress.
+    Q_V  =   0.5  # progress weight (positive — W must be PSD)
+    R_A  =   0.1  # acceleration
+    R_D  =   0.2  # steering rate (higher → smoother steering, less oscillation)
 
-    Q_C_E = 200.0  # terminal contouring weight
-    Q_L_E = 40.0   # terminal lag weight
+    Q_C_E = 400.0  # terminal contouring weight (4× stage to strongly close error)
+    Q_L_E =  80.0  # terminal lag weight
 
     ocp = AcadosOcp()
     ocp.model  = model
@@ -129,15 +133,13 @@ def create_ocp(model: AcadosModel) -> AcadosOcp:
     ny   = 5  # [e_c, e_l, v_theta, a, delta_dot]
     ny_e = 2  # [e_c, e_l]
 
-    # Weight matrix W  (diagonal)
-    # Note: Q_V is negative (reward), but W must be PSD → we add it as linear term later
-    # Workaround: W diagonal >= 0; set Q_V = 0.0 here and add via cost_y_ref trick
-    ocp.cost.W   = np.diag([Q_C, Q_L, 0.0, R_A, R_D])   # v_theta weight handled separately
+    # Weight matrix W  (diagonal, must be positive semi-definite)
+    ocp.cost.W   = np.diag([Q_C, Q_L, Q_V, R_A, R_D])
     ocp.cost.W_e = np.diag([Q_C_E, Q_L_E])
 
-    # Reference: [0, 0, v_theta_ref=1.0, 0, 0]
-    # Set v_theta_ref to desired progress speed; high value → maximize progress
-    V_THETA_REF = 10.0  # [m/s] target progress speed (effectively maximizes it)
+    # yref[2] = V_THETA_REF >> v_max so the constraint always binds and the
+    # solver drives v_theta to its maximum allowed value every step.
+    V_THETA_REF = 12.0  # [m/s]  2× ERP-42 v_max — intentionally unreachable
     ocp.cost.yref   = np.array([0.0, 0.0, V_THETA_REF, 0.0, 0.0])
     ocp.cost.yref_e = np.array([0.0, 0.0])
 
@@ -150,15 +152,20 @@ def create_ocp(model: AcadosModel) -> AcadosOcp:
     # (acados uses nonlinear LS: cost = ||y_expr - yref||^2_W)
     # We leave Vx/Vu as zeros since cost_y_expr is used directly.
 
-    # Constraints
+    # Constraints — ERP-42 physical limits
     # State bounds: [X, Y, phi, v, delta, theta]
-    ocp.constraints.lbx   = np.array([-1e6, -1e6, -1e6,  0.0, -0.45, 0.0])
-    ocp.constraints.ubx   = np.array([ 1e6,  1e6,  1e6, 15.0,  0.45, 1e6])
+    #   v_max     = 5.5 m/s  (ERP-42)
+    #   delta_max = 0.349 rad = 20 deg  (ERP-42)
+    ocp.constraints.lbx   = np.array([-1e6, -1e6, -1e6, 0.0, -0.349, 0.0])
+    ocp.constraints.ubx   = np.array([ 1e6,  1e6,  1e6, 5.5,  0.349, 1e6])
     ocp.constraints.idxbx = np.array([0, 1, 2, 3, 4, 5])
 
     # Input bounds: [a, delta_dot, v_theta]
-    ocp.constraints.lbu   = np.array([-5.0, -0.5, 0.0])
-    ocp.constraints.ubu   = np.array([ 3.0,  0.5, 20.0])
+    #   a:         [-3.0, 2.0] m/s²
+    #   delta_dot: ±0.3 rad/s
+    #   v_theta:   [0, 11.0] m/s  (2× v_max — room for progress maximization)
+    ocp.constraints.lbu   = np.array([-3.0, -0.3, 0.0])
+    ocp.constraints.ubu   = np.array([ 2.0,  0.3, 11.0])
     ocp.constraints.idxbu = np.array([0, 1, 2])
 
     # Initial state constraint (set at runtime)

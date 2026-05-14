@@ -488,21 +488,22 @@ void mpcc_acados_setup_nlp_in(mpcc_solver_capsule* capsule, const int N, double*
     /**** Cost ****/
     double* yref_0 = calloc(NY0, sizeof(double));
     // change only the non-zero elements:
-    yref_0[2] = 10;
+    yref_0[2] = 12;
     ocp_nlp_cost_model_set(nlp_config, nlp_dims, nlp_in, 0, "yref", yref_0);
     free(yref_0);
 
    double* W_0 = calloc(NY0*NY0, sizeof(double));
     // change only the non-zero elements:
-    W_0[0+(NY0) * 0] = 50;
-    W_0[1+(NY0) * 1] = 10;
+    W_0[0+(NY0) * 0] = 100;
+    W_0[1+(NY0) * 1] = 20;
+    W_0[2+(NY0) * 2] = 0.5;
     W_0[3+(NY0) * 3] = 0.1;
-    W_0[4+(NY0) * 4] = 0.1;
+    W_0[4+(NY0) * 4] = 0.2;
     ocp_nlp_cost_model_set(nlp_config, nlp_dims, nlp_in, 0, "W", W_0);
     free(W_0);
     double* yref = calloc(NY, sizeof(double));
     // change only the non-zero elements:
-    yref[2] = 10;
+    yref[2] = 12;
 
     for (int i = 1; i < N; i++)
     {
@@ -511,10 +512,11 @@ void mpcc_acados_setup_nlp_in(mpcc_solver_capsule* capsule, const int N, double*
     free(yref);
     double* W = calloc(NY*NY, sizeof(double));
     // change only the non-zero elements:
-    W[0+(NY) * 0] = 50;
-    W[1+(NY) * 1] = 10;
+    W[0+(NY) * 0] = 100;
+    W[1+(NY) * 1] = 20;
+    W[2+(NY) * 2] = 0.5;
     W[3+(NY) * 3] = 0.1;
-    W[4+(NY) * 4] = 0.1;
+    W[4+(NY) * 4] = 0.2;
 
     for (int i = 1; i < N; i++)
     {
@@ -528,8 +530,8 @@ void mpcc_acados_setup_nlp_in(mpcc_solver_capsule* capsule, const int N, double*
 
     double* W_e = calloc(NYN*NYN, sizeof(double));
     // change only the non-zero elements:
-    W_e[0+(NYN) * 0] = 200;
-    W_e[1+(NYN) * 1] = 40;
+    W_e[0+(NYN) * 0] = 400;
+    W_e[1+(NYN) * 1] = 80;
     ocp_nlp_cost_model_set(nlp_config, nlp_dims, nlp_in, N, "W", W_e);
     free(W_e);
     ocp_nlp_cost_model_set_external_param_fun(nlp_config, nlp_dims, nlp_in, 0, "nls_y_fun", &capsule->cost_y_0_fun);
@@ -601,11 +603,11 @@ void mpcc_acados_setup_nlp_in(mpcc_solver_capsule* capsule, const int N, double*
     double* lubu = calloc(2*NBU, sizeof(double));
     double* lbu = lubu;
     double* ubu = lubu + NBU;
-    lbu[0] = -5;
-    ubu[0] = 3;
-    lbu[1] = -0.5;
-    ubu[1] = 0.5;
-    ubu[2] = 20;
+    lbu[0] = -3;
+    ubu[0] = 2;
+    lbu[1] = -0.3;
+    ubu[1] = 0.3;
+    ubu[2] = 11;
 
     for (int i = 0; i < N; i++)
     {
@@ -640,9 +642,9 @@ void mpcc_acados_setup_nlp_in(mpcc_solver_capsule* capsule, const int N, double*
     ubx[1] = 1000000;
     lbx[2] = -1000000;
     ubx[2] = 1000000;
-    ubx[3] = 15;
-    lbx[4] = -0.45;
-    ubx[4] = 0.45;
+    ubx[3] = 5.5;
+    lbx[4] = -0.349;
+    ubx[4] = 0.349;
     ubx[5] = 1000000;
 
     for (int i = 1; i < N; i++)

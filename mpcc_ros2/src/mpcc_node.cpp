@@ -126,12 +126,16 @@ void MpccNode::feedbackCallback(const erp42_racing_msgs::msg::Feedback::SharedPt
     feedback_.received      = true;
     feedback_.last_stamp    = now();
 
-    // Immediately propagate v and delta into MPCC state so the solver always
-    // has up-to-date values even if odom arrives at a lower rate.
+    // Propagate v and delta into MPCC state so the solver has up-to-date values
+    // even if odom arrives at a lower rate.
+    // Apply 1-pole LPF on delta to suppress encoder noise / hardware jitter:
+    //   delta_filt[k] = α·delta_filt[k-1] + (1-α)·delta_raw[k]
+    // α = 0.65 → τ ≈ 75 ms at 20 Hz.  Speed is not filtered (encoder is clean).
     {
         std::lock_guard<std::mutex> slock(state_mutex_);
         current_state_.v     = msg->speed;
-        current_state_.delta = msg->steering;
+        current_state_.delta = kSteerLpfAlpha * current_state_.delta
+                             + (1.0 - kSteerLpfAlpha) * msg->steering;
     }
 
     // Log safety transitions

@@ -37,16 +37,18 @@ struct VehicleInput {
 };
 
 // ── Vehicle physical parameters ────────────────────────────────────────────
+// Defaults match ERP-42 racing vehicle and the acados OCP model (generate_solver.py).
+// Keeping these in sync avoids warm-start dynamics mismatch in simulateStep().
 struct VehicleParams {
-    double l_f      = 1.2;   // front wheelbase half [m]
-    double l_r      = 1.4;   // rear wheelbase half [m]
-    double v_max    = 15.0;  // [m/s]
+    double l_f      = 0.606;  // front half-wheelbase [m]  — ERP-42 (1.212 m / 2)
+    double l_r      = 0.606;  // rear  half-wheelbase [m]
+    double v_max    = 5.5;    // [m/s]
     double v_min    = 0.0;
-    double a_max    = 3.0;   // [m/s²]
-    double a_min    = -5.0;
-    double delta_max = 0.45; // [rad]  ~25 deg
-    double delta_dot_max = 0.5; // [rad/s]
-    double v_theta_max = 20.0;  // max path progress rate
+    double a_max    = 2.0;    // [m/s²]
+    double a_min    = -3.0;
+    double delta_max     = 0.349;  // [rad]  ≈ 20 deg
+    double delta_dot_max = 0.3;    // [rad/s]
+    double v_theta_max   = 11.0;   // max path progress rate [m/s]
 
     double wheelbase() const { return l_f + l_r; }
 };

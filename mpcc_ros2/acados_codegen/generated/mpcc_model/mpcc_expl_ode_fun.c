@@ -56,11 +56,11 @@ static int casadi_f0(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   casadi_real a0, a1, a2, a3, a4;
   a0=arg[0]? arg[0][3] : 0;
   a1=arg[0]? arg[0][2] : 0;
-  a2=1.3999999999999999e+00;
+  a2=6.0599999999999998e-01;
   a3=arg[0]? arg[0][4] : 0;
   a3=tan(a3);
   a3=(a2*a3);
-  a4=2.5999999999999996e+00;
+  a4=1.2120000000000000e+00;
   a3=atan2(a3,a4);
   a1=(a1+a3);
   a4=cos(a1);

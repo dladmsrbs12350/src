@@ -64,11 +64,11 @@ static int casadi_f0(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[0]!=0) res[0][0]=a00;
   if (res[0]!=0) res[0][1]=a00;
   a01=arg[0]? arg[0][2] : 0;
-  a02=1.3999999999999999e+00;
+  a02=6.0599999999999998e-01;
   a03=arg[0]? arg[0][4] : 0;
   a04=tan(a03);
   a04=(a02*a04);
-  a05=2.5999999999999996e+00;
+  a05=1.2120000000000000e+00;
   a06=atan2(a04,a05);
   a01=(a01+a06);
   a07=cos(a01);
@@ -82,7 +82,7 @@ static int casadi_f0(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   a12=(a01*a12);
   a13=(a10-a12);
   if (res[0]!=0) res[0][2]=a13;
-  a13=7.1428571428571430e-01;
+  a13=1.6501650165016502e+00;
   a14=sin(a06);
   a15=arg[1]? arg[1][2] : 0;
   a14=(a14*a15);
@@ -93,7 +93,7 @@ static int casadi_f0(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   a13=(a13+a07);
   if (res[0]!=0) res[0][3]=a13;
   a04=casadi_sq(a04);
-  a13=6.7599999999999980e+00;
+  a13=1.4689440000000000e+00;
   a04=(a04+a13);
   a05=(a05/a04);
   a06=cos(a06);
